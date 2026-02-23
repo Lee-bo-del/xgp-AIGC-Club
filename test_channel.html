@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Generate - Banana Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-darker: #0c0d10;
+            --bg-sidebar: #12141a;
+            --bg-item: #1c1f26;
+            --border: rgba(255, 255, 255, 0.06);
+            --text-main: #ffffff;
+            --text-secondary: #8e94a0;
+            --primary: #ffd700;
+            --primary-hover: #e6c200;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg-darker);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Header --- */
+        header {
+            height: 60px;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-darker);
+            flex-shrink: 0;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 24px; }
+        .header-title { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+
+        .type-toggle {
+            display: flex;
+            background: #000;
+            border-radius: 10px;
+            padding: 3px;
+            gap: 2px;
+        }
+        .type-btn {
+            padding: 6px 18px;
+            font-size: 13px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-secondary);
+        }
+        .type-btn.active { background: var(--bg-item); color: #fff; }
+
+        .settings-btn {
+            background: #1c1f26;
+            width: 40px; height: 40px;
+            border-radius: 10px;
+            font-size: 18px;
+            border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .settings-btn:hover { border-color: var(--primary); background: #252831; }
+
+        /* --- Main Layout --- */
+        main { flex: 1; display: flex; overflow: hidden; }
+
+        /* Sidebar */
+        aside {
+            width: 30%;
+            background: var(--bg-darker);
+            border-right: 1px solid var(--border);
+            padding: 24px;
+            overflow-y: auto;
+            display: flex; flex-direction: column; gap: 28px;
+        }
+
+        .section-title { font-size: 14px; font-weight: 500; margin-bottom: 12px; color: #fff; }
+
+        .model-picker {
+            display: flex; align-items: center; justify-content: space-between;
+            background: var(--bg-item); border: 1px solid var(--border);
+            padding: 12px; border-radius: 12px; cursor: pointer;
+        }
+        .model-picker:hover { border-color: rgba(255,215,0,0.3); }
+
+        .upload-row { display: flex; gap: 12px; align-items: center; }
+        .upload-box {
+            width: 72px; height: 72px;
+            border: 1px dashed var(--border);
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; position: relative; overflow: hidden;
+            background: var(--bg-item); transition: all 0.2s;
+        }
+        .upload-box:hover { border-color: var(--primary); background: rgba(255,215,0,0.02); }
+        .upload-box img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+
+        .prompt-container { position: relative; }
+        textarea {
+            width: 100%; min-height: 180px;
+            background: var(--bg-item); border: 1px solid var(--border);
+            border-radius: 14px; color: #fff; padding: 14px;
+            font-size: 14px; resize: none; line-height: 1.6;
+        }
+        textarea:focus { outline: none; border-color: var(--primary); }
+        .prompt-opt-btn {
+            position: absolute; bottom: 12px; right: 12px;
+            font-size: 12px; color: var(--text-secondary);
+            background: rgba(0,0,0,0.3); padding: 4px 10px; border-radius: 6px;
+            display: flex; align-items: center; gap: 6px; cursor: pointer;
+            border: 1px solid var(--border);
+        }
+
+        /* Combined Parameters Row */
+        .params-row {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 1fr;
+            gap: 12px;
+        }
+        .param-col .section-title { font-size: 12px; margin-bottom: 8px; opacity: 0.8; }
+
+        select {
+            width: 100%; background: var(--bg-item); border: 1px solid var(--border);
+            border-radius: 12px; color: #fff; padding: 12px 10px; font-size: 13px;
+            appearance: none; cursor: pointer;
+        }
+        select:focus { outline: none; border-color: var(--primary); }
+
+        .btn-generate {
+            background: #2a2c33; color: rgba(255,255,255,0.4);
+            padding: 16px; border-radius: 14px; border: none;
+            font-weight: 600; cursor: pointer; margin-top: auto;
+            transition: all 0.3s;
+        }
+        .btn-generate.active { background: var(--primary); color: #000; box-shadow: 0 8px 24px rgba(255, 215, 0, 0.2); }
+        .btn-generate:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* Viewport Space */
+        .workspace { width: 70%; display: flex; flex-direction: column; background: #090a0c; position: relative; overflow: hidden; }
+
+        .viewport {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            position: relative; overflow: hidden; padding: 60px;
+        }
+
+        .main-res-container {
+            max-width: 90%; max-height: 85%;
+            position: relative; border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        #mainRes { 
+            max-width: 100%; max-height: 100%; 
+            border-radius: 16px; display: none; 
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+            cursor: zoom-in;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .hover-actions {
+            position: absolute; top: 16px; right: 16px;
+            display: flex; gap: 8px; opacity: 0;
+            transition: opacity 0.2s; z-index: 10;
+        }
+        .main-res-container:hover .hover-actions { opacity: 1; }
+
+        .action-btn {
+            width: 36px; height: 36px; background: rgba(255,255,255,0.9);
+            color: #000; border-radius: 50%; display: flex;
+            align-items: center; justify-content: center;
+            font-size: 16px; cursor: pointer; transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2); border: none;
+        }
+        .action-btn:hover { transform: scale(1.1); background: #fff; }
+
+        .status-center { text-align: center; color: #fff; max-width: 300px; }
+        .status-center i { font-size: 48px; color: #f44336; margin-bottom: 16px; display: block; }
+        .status-center p { font-size: 18px; font-weight: 500; margin-bottom: 8px; }
+        .status-center small { color: var(--text-secondary); line-height: 1.4; display: block; }
+
+        /* Gallery bar */
+        .gallery-strip {
+            height: 140px; border-top: 1px solid var(--border);
+            display: flex; align-items: center; padding: 0 48px; gap: 14px;
+            overflow-x: auto; position: relative; scroll-behavior: smooth;
+            flex-shrink: 0;
+        }
+        .gallery-strip::-webkit-scrollbar { display: none; }
+
+        .gallery-card {
+            width: 84px; height: 84px; flex-shrink: 0; background: var(--bg-item);
+            border-radius: 12px; overflow: hidden; border: 2px solid transparent; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .gallery-card:hover { transform: translateY(-4px); border-color: rgba(255,215,0,0.4); }
+        .gallery-card.active { border-color: var(--primary); }
+        .gallery-card img { width: 100%; height: 100%; object-fit: cover; }
+        .gallery-card.error { display: flex; align-items: center; justify-content: center; color: #f44336; border: 1px solid #f44336; }
+
+        /* Settings & Info Modals */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 1500;
+            display: none; align-items: center; justify-content: center;
+        }
+        .modal-card { background: var(--bg-sidebar); padding: 32px; border-radius: 24px; min-width: 400px; border: 1px solid var(--border); position: relative; }
+        .modal-close { position: absolute; top: 20px; right: 20px; color: var(--text-secondary); cursor: pointer; font-size: 20px; }
+
+        .info-row { margin-bottom: 20px; }
+        .info-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; display: block; }
+        .info-val { background: var(--bg-item); padding: 12px; border-radius: 12px; color: #fff; font-size: 14px; border: 1px solid var(--border); width: 100%; }
+
+        /* Magnified View */
+        .magnified-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(9, 10, 12, 0.98); z-index: 2000;
+            display: none; align-items: center; justify-content: center;
+            cursor: zoom-out;
+        }
+        .magnified-img { max-width: 95%; max-height: 95%; border-radius: 8px; box-shadow: 0 0 100px rgba(0,0,0,0.8); }
+
+        .loader { width: 44px; height: 44px; border: 4px solid rgba(255,255,255,0.05); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .hidden { display: none !important; }
+
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <span class="header-title">Generate</span>
+            <div class="type-toggle">
+                <div class="type-btn active">🖼️ 图片</div>
+                <div class="type-btn">📹 视频</div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="settings-btn" onclick="showSettings()" title="API 设置">
+                ⚙️
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <aside>
+            <div class="control-item">
+                <p class="section-title">模型</p>
+                <div class="model-picker" onclick="document.getElementById('modelSelect').classList.toggle('hidden')">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="color:var(--primary); font-size:18px;">✦</span>
+                        <span id="modelLabel">Nano Banana Pro</span>
+                    </div>
+                    <span style="font-size:10px; opacity:0.5;">▼</span>
+                </div>
+                <select id="modelSelect" class="hidden" style="margin-top:8px;" onchange="updateModelLabel(this)">
+                    <option value="nanobananapro">Nano Banana Pro</option>
+                    <option value="nanobananapro-2k">Nano Banana Pro 2K</option>
+                    <option value="nanobananapro-4k">Nano Banana Pro 4K</option>
+                </select>
+            </div>
+
+            <div class="control-item">
+                <p class="section-title">上传参考图</p>
+                <div class="upload-row">
+                    <div class="upload-box" onclick="document.getElementById('imageFile').click()">
+                        <span id="uploadIcon" style="font-size: 28px; opacity:0.4;">➕</span>
+                        <img id="refPreview" style="display:none">
+                    </div>
+                    <div style="flex:1">
+                        <input type="text" id="imageUrl" placeholder="参考图 URL..." style="width:100%; background:var(--bg-item); border:1px solid var(--border); padding:10px; border-radius:10px; color:#fff; font-size:12px;">
+                        <p style="font-size:10px; color:var(--text-secondary); margin-top:6px;">支持本地上传或网络链接</p>
+                    </div>
+                </div>
+                <input type="file" id="imageFile" accept="image/*" style="display:none" onchange="previewFile(this)">
+            </div>
+
+            <div class="control-item prompt-container">
+                <p class="section-title">提示词</p>
+                <textarea id="promptInput" placeholder="描述你想要生成的内容..."></textarea>
+                <div class="prompt-opt-btn">🪄 提示词优化</div>
+            </div>
+
+            <div class="params-row">
+                <div class="param-col">
+                    <p class="section-title">分辨率</p>
+                    <select id="selectedRes" onchange="updateResFromSelect(this)">
+                        <option value="1K">1K</option>
+                        <option value="2K">2K</option>
+                        <option value="4K">4K</option>
+                    </select>
+                </div>
+                <div class="param-col">
+                    <p class="section-title">宽高比</p>
+                    <select id="sizeSelect">
+                        <option value="1024x1024">1:1</option>
+                        <option value="1024x768">4:3</option>
+                        <option value="1280x720">16:9</option>
+                        <option value="720x1280">9:16</option>
+                        <option value="1536x640">21:9</option>
+                    </select>
+                </div>
+                <div class="param-col">
+                    <p class="section-title">数量</p>
+                    <select id="genNum">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn-generate active" id="genBtn" onclick="onGenerate()">✨ 生成</button>
+        </aside>
+
+        <div class="workspace">
+            <div class="viewport">
+                <div id="loader" style="display:none"><div class="loader"></div></div>
+                <div id="placeholder" class="status-center">
+                    <span style="font-size: 120px; opacity: 0.05;">🎨</span>
+                </div>
+                
+                <div class="main-res-container" id="mainResBox">
+                    <div class="hover-actions" id="hoverActions">
+                        <button class="action-btn" title="查看任务信息" onclick="showTaskInfo(currentViewId)">ⓘ</button>
+                        <button class="action-btn" title="作为参考图" onclick="setAsReference(currentViewId)">📝</button>
+                        <button class="action-btn" title="下载图片" onclick="downloadCurrent()">⬇</button>
+                    </div>
+                    <img id="mainRes" onclick="toggleMagnify(true)">
+                </div>
+
+                <div id="errorView" class="status-center" style="display:none">
+                    <i>⚠️</i>
+                    <p>生成失败</p>
+                    <small id="errMsg">unknown_error</small>
+                </div>
+            </div>
+
+            <div class="gallery-strip" id="galleryBar">
+                <!-- Thumbnails -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Modals -->
+    <div id="settingsOverlay" class="modal-overlay">
+        <div class="modal-card">
+            <span class="modal-close" onclick="hideModal('settingsOverlay')">✕</span>
+            <p class="section-title" style="font-size:18px; margin-bottom:24px;">API 设置</p>
+            <div class="info-row" style="margin-bottom:30px;">
+                <label class="info-label">授权令牌 (API Key)</label>
+                <input type="password" id="apiKey" placeholder="sk-..." class="info-val">
+            </div>
+            <!-- API 地址和中转站地址固定，不显示给用户 -->
+            <input type="hidden" id="apiUrl" value="https://api.aittco.com">
+            <button onclick="saveSettings()" style="width:100%; background:var(--primary); color:#000; border:none; padding:14px; border-radius:12px; font-weight:600; cursor:pointer;">保存设置</button>
+        </div>
+    </div>
+
+    <div id="taskInfoOverlay" class="modal-overlay">
+        <div class="modal-card" style="width: 500px;">
+            <span class="modal-close" onclick="hideModal('taskInfoOverlay')">✕</span>
+            <p class="section-title" style="font-size:18px; margin-bottom:24px;">原始任务信息</p>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                <div class="info-row">
+                    <label class="info-label">模型 (Model)</label>
+                    <div class="info-val" id="infoModel">...</div>
+                </div>
+                <div class="info-row">
+                    <label class="info-label">比例 (Ratio)</label>
+                    <div class="info-val" id="infoRatio">...</div>
+                </div>
+            </div>
+            <div class="info-row">
+                <label class="info-label">提示词 (Prompt)</label>
+                <textarea class="info-val" id="infoPrompt" readonly style="min-height: 100px; line-height: 1.5;"></textarea>
+            </div>
+            <div style="display:flex; justify-content: flex-end; gap: 12px; margin-top: 10px;">
+                <button onclick="hideModal('taskInfoOverlay')" style="background:transparent; color:#fff; border:1px solid var(--border); padding:10px 24px; border-radius:10px; cursor:pointer;">取消</button>
+                <button id="applyBtnInModal" style="background:var(--text-main); color:#000; border:none; padding:10px 24px; border-radius:10px; font-weight:600; cursor:pointer;">填入参数 (Apply)</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="zoomOverlay" class="magnified-overlay" onclick="toggleMagnify(false)">
+        <img id="zoomImg" class="magnified-img">
+    </div>
+
+    <script>
+        let history = JSON.parse(localStorage.getItem('banana_history') || '[]');
+        let currentViewId = -1;
+
+        function previewFile(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const img = document.getElementById('refPreview');
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                    document.getElementById('uploadIcon').style.display = 'none';
+                    document.getElementById('imageUrl').value = '';
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function updateModelLabel(sel) {
+            document.getElementById('modelLabel').innerText = sel.options[sel.selectedIndex].text;
+            sel.classList.add('hidden');
+        }
+
+        function updateResFromSelect(sel) {
+            const val = sel.value;
+            const ms = document.getElementById('modelSelect');
+            if(val === '1K') ms.value = 'nanobananapro';
+            else if(val === '2K') ms.value = 'nanobananapro-2k';
+            else if(val === '4K') ms.value = 'nanobananapro-4k';
+            document.getElementById('modelLabel').innerText = ms.options[ms.selectedIndex].text;
+        }
+
+        function showInViewport(url, id=-1) {
+            const canvas = document.getElementById('mainRes');
+            currentViewId = id;
+            canvas.src = url;
+            canvas.style.display = 'block';
+            document.getElementById('placeholder').style.display = 'none';
+            document.getElementById('errorView').style.display = 'none';
+            document.getElementById('hoverActions').style.display = 'flex';
+        }
+
+        function updateGallery() {
+            const bar = document.getElementById('galleryBar');
+            bar.innerHTML = '';
+            history.slice().reverse().forEach((item, index) => {
+                const realIdx = history.length - 1 - index;
+                const card = document.createElement('div');
+                card.className = 'gallery-card' + (realIdx === currentViewId ? ' active' : '');
+                if (item.error) {
+                    card.classList.add('error');
+                    card.innerHTML = '⚠️';
+                } else {
+                    card.innerHTML = `<img src="${item.url}">`;
+                    card.onclick = () => {
+                        document.querySelectorAll('.gallery-card').forEach(c => c.classList.remove('active'));
+                        card.classList.add('active');
+                        showInViewport(item.url, realIdx);
+                    };
+                }
+                bar.appendChild(card);
+            });
+        }
+
+        function showSettings() { document.getElementById('settingsOverlay').style.display = 'flex'; }
+        function saveSettings() { 
+            const k = document.getElementById('apiKey').value;
+            localStorage.setItem('banana_apikey', k);
+            document.getElementById('settingsOverlay').style.display = 'none'; 
+        }
+
+        function hideModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function showTaskInfo(id) {
+            if(id === -1) {
+                alert("请先选择或生成一张图片");
+                return;
+            }
+            const item = history[id];
+            if(!item) return;
+            document.getElementById('infoModel').innerText = item.model || 'Unknown';
+            
+            // 处理显示比例，去掉分辨率后缀
+            const ratioMap = {
+                "1024x1024": "1:1",
+                "1024x768": "4:3",
+                "1280x720": "16:9",
+                "720x1280": "9:16",
+                "1536x640": "21:9"
+            };
+            document.getElementById('infoRatio').innerText = ratioMap[item.size] || item.size || '1:1';
+            
+            document.getElementById('infoPrompt').value = item.prompt || '';
+            document.getElementById('applyBtnInModal').onclick = () => { applyTaskParams(id); hideModal('taskInfoOverlay'); };
+            document.getElementById('taskInfoOverlay').style.display = 'flex';
+        }
+
+        function applyTaskParams(id) {
+            if(id === -1) return;
+            const item = history[id];
+            if(!item) return;
+            if(item.prompt) document.getElementById('promptInput').value = item.prompt;
+            if(item.model) {
+                const ms = document.getElementById('modelSelect');
+                ms.value = item.model;
+                document.getElementById('modelLabel').innerText = ms.options[ms.selectedIndex].text;
+                
+                const resSel = document.getElementById('selectedRes');
+                if(item.model === 'nanobananapro') resSel.value = '1K';
+                else if(item.model === 'nanobananapro-2k') resSel.value = '2K';
+                else if(item.model === 'nanobananapro-4k') resSel.value = '4K';
+            }
+            if(item.size) document.getElementById('sizeSelect').value = item.size;
+        }
+
+        function setAsReference(id) {
+            const url = id === -1 ? document.getElementById('mainRes').src : history[id].url;
+            if(!url) return;
+            document.getElementById('imageUrl').value = url;
+            const preview = document.getElementById('refPreview');
+            preview.src = url;
+            preview.style.display = 'block';
+            document.getElementById('uploadIcon').style.display = 'none';
+            document.getElementById('imageFile').value = '';
+            alert("已将其设为参考图");
+        }
+
+        async function downloadCurrent() {
+            const src = document.getElementById('mainRes').src;
+            if(!src) return;
+            const proxyBase = "https://x.aittco.com";
+            const proxyUrl = `${proxyBase}/proxy_download?url=${encodeURIComponent(src)}`;
+            
+            const a = document.createElement('a');
+            a.href = proxyUrl;
+            a.download = 'banana_' + Date.now() + '.png';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function toggleMagnify(on) {
+            const overlay = document.getElementById('zoomOverlay');
+            if(on) {
+                const src = document.getElementById('mainRes').src;
+                if(!src) return;
+                document.getElementById('zoomImg').src = src;
+                overlay.style.display = 'flex';
+            } else {
+                overlay.style.display = 'none';
+            }
+        }
+
+        async function uploadFileToServer(file) {
+            const uploadUrl = "https://x.aittco.com/upload"; 
+            const formData = new FormData();
+            formData.append('file', file);
+            const resp = await fetch(uploadUrl, { method: 'POST', body: formData });
+            if (!resp.ok) throw new Error("图片上传同步失败");
+            const data = await resp.json();
+            return data.url;
+        }
+
+        async function onGenerate() {
+            const apiKey = document.getElementById('apiKey').value || localStorage.getItem('banana_apikey');
+            const apiUrl = document.getElementById('apiUrl').value.replace(/\/+$/, "");
+            const model = document.getElementById('modelSelect').value;
+            const prompt = document.getElementById('promptInput').value;
+            const size = document.getElementById('sizeSelect').value;
+            const num = document.getElementById('genNum').value;
+            const imageUrl = document.getElementById('imageUrl').value.trim();
+            const imageFile = document.getElementById('imageFile').files[0];
+
+            if (!apiKey) { alert('请先设置 API Key'); showSettings(); return; }
+
+            const btn = document.getElementById('genBtn');
+            const loader = document.getElementById('loader');
+            const placeholder = document.getElementById('placeholder');
+            const canvas = document.getElementById('mainRes');
+            const errView = document.getElementById('errorView');
+            const resBox = document.getElementById('mainResBox');
+
+            btn.disabled = true;
+            btn.classList.remove('active');
+            loader.style.display = 'block';
+            placeholder.style.display = 'none';
+            canvas.style.display = 'none';
+            errView.style.display = 'none';
+            resBox.style.display = 'none';
+
+            try {
+                const body = {
+                    model: model,
+                    prompt: prompt,
+                    size: size,
+                    n: parseInt(num),
+                    image_urls: []
+                };
+
+                if (imageUrl) body.image_urls.push(imageUrl);
+                if (imageFile) {
+                    const srvUrl = await uploadFileToServer(imageFile);
+                    body.image_urls.push(srvUrl);
+                }
+
+                if (body.image_urls.length > 0) {
+                    body.prompt = `||REF:${body.image_urls.join(',')}|| ` + body.prompt;
+                }
+
+                const response = await fetch(`${apiUrl}/v1/images/generations`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+                    body: JSON.stringify(body)
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.error?.message || "Generation Failed");
+                }
+
+                const data = await response.json();
+                if (data.data && data.data.length > 0) {
+                    data.data.forEach(d => {
+                        history.push({ 
+                            url: d.url, 
+                            time: new Date(), 
+                            prompt: prompt, 
+                            model: model, 
+                            size: size 
+                        });
+                    });
+                    localStorage.setItem('banana_history', JSON.stringify(history.slice(-30)));
+                    currentViewId = history.length - 1;
+                    updateGallery();
+                    resBox.style.display = 'flex';
+                    showInViewport(data.data[0].url, currentViewId);
+                }
+            } catch (e) {
+                history.push({ error: true, msg: e.message });
+                updateGallery();
+                errView.style.display = 'block';
+                document.getElementById('errMsg').innerText = e.message;
+            } finally {
+                btn.disabled = false;
+                btn.classList.add('active');
+                loader.style.display = 'none';
+            }
+        }
+
+        // Init
+        const savedKey = localStorage.getItem('banana_apikey');
+        if (savedKey) document.getElementById('apiKey').value = savedKey;
+        if (history.length > 0 && !history[history.length-1].error) {
+            document.getElementById('mainResBox').style.display = 'flex';
+            showInViewport(history[history.length-1].url, history.length-1);
+        }
+        updateGallery();
+    </script>
+</body>
+</html>

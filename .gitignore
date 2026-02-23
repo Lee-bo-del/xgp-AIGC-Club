@@ -1,0 +1,15 @@
+node_modules/
+__pycache__/
+*.log
+err*.json
+.env
+dist/
+dist.zip
+.vscode/
+.idea/
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

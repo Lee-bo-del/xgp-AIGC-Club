@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  --color-banana-dark: var(--bg-dark);
+  --color-banana-sidebar: var(--bg-sidebar);
+  --color-banana-item: var(--bg-item);
+  --color-banana-border: var(--border-color);
+  
+  --color-banana-text: var(--text-main);
+  --color-banana-text-muted: var(--text-muted);
+  --color-banana-overlay: var(--bg-overlay);
+  
+  --color-banana-primary: #ffd700;
+  --color-banana-secondary: #8e94a0;
+
+  /* Cyber Neon Accent Colors */
+  --color-neon-yellow: #facc15;
+  --color-neon-purple: #c026d3;
+  --color-neon-blue: #0ea5e9;
+  --color-neon-pink: #ec4899;
+}
+
+@layer base {
+  :root {
+    /* Light Mode Variables */
+    --bg-dark: #eef2f6;
+    --bg-sidebar: #ffffff;
+    --bg-item: #ffffff;
+    --border-color: rgba(192, 38, 211, 0.15); /* Subtle purple hint for light mode */
+    --text-main: #0f172a;
+    --text-muted: rgba(15, 23, 42, 0.6);
+    --bg-overlay: rgba(255, 255, 255, 0.85);
+  }
+
+  .dark {
+    /* Dark Mode Variables */
+    --bg-dark: #05050A; /* Deepest tech black */
+    --bg-sidebar: #0A0A12;
+    --bg-item: #11111A;
+    --border-color: rgba(14, 165, 233, 0.15); /* Subtle cyber blue border */
+    --text-main: #f8fafc;
+    --text-muted: rgba(248, 250, 252, 0.5);
+    --bg-overlay: rgba(5, 5, 10, 0.85);
+  }
+
+  body {
+    background-color: var(--color-banana-dark);
+    color: var(--text-main);
+    background-image: 
+      radial-gradient(circle at 15% 50%, rgba(192, 38, 211, 0.03), transparent 25%),
+      radial-gradient(circle at 85% 30%, rgba(14, 165, 233, 0.03), transparent 25%);
+  }
+
+  /* Cyber Theme Utilities */
+  .glass-panel {
+    @apply bg-banana-item/80 backdrop-blur-md border border-banana-border shadow-lg transition-all;
+  }
+  
+  .glass-panel:hover {
+    @apply border-neon-blue/30 shadow-[0_0_15px_rgba(14,165,233,0.1)];
+  }
+
+  .neon-text-yellow {
+    @apply text-neon-yellow drop-shadow-[0_0_8px_rgba(250,204,21,0.6)];
+  }
+  
+  .neon-text-blue {
+    @apply text-neon-blue drop-shadow-[0_0_8px_rgba(14,165,233,0.6)];
+  }
+
+  .neon-button {
+    @apply relative overflow-hidden bg-banana-item border border-neon-blue/50 text-neon-blue font-bold rounded-xl transition-all duration-300;
+    box-shadow: 0 0 10px rgba(14, 165, 233, 0.1), inset 0 0 15px rgba(14, 165, 233, 0.05);
+  }
+
+  .neon-button:hover:not(:disabled) {
+    @apply bg-neon-blue/10 border-neon-blue text-white scale-[1.02];
+    box-shadow: 0 0 20px rgba(14, 165, 233, 0.4), inset 0 0 20px rgba(14, 165, 233, 0.2);
+  }
+
+  .neon-button:disabled {
+    @apply border-banana-border text-banana-text-muted shadow-none bg-banana-item opacity-50 cursor-not-allowed;
+  }
+}
