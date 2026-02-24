@@ -38,24 +38,6 @@ UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), 'static', 'uploads')
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
 
-def upload_to_catbox(file_path):
-    """将图片上传到 catbox.moe 公共图床，获取全球公开可访问的 URL"""
-    try:
-        with open(file_path, 'rb') as f:
-            resp = requests.post(
-                'https://catbox.moe/user/api.php',
-                data={'reqtype': 'fileupload'},
-                files={'fileToUpload': (os.path.basename(file_path), f)},
-                timeout=30
-            )
-        if resp.status_code == 200 and resp.text.strip().startswith('https://'):
-            return resp.text.strip()
-        else:
-            logger.error(f"[CATBOX] Unexpected response: {resp.status_code} {resp.text[:200]}")
-    except Exception as e:
-        logger.error(f"[CATBOX UPLOAD ERROR] {e}")
-    return None
-
 # 显式提供静态图片访问路由，通过日志观察上游是否尝试下载
 @app.route('/static/uploads/<path:filename>')
 def serve_uploads(filename):
@@ -203,18 +185,10 @@ def upload_file():
                 return jsonify({"error": "Invalid file type"}), 400
             
             filename = f"upload_{uuid.uuid4().hex}{ext}"
-            local_path = os.path.join(UPLOAD_FOLDER, filename)
-            file.save(local_path)
-            
-            # 将图片转存到公共图床，确保上游 API 能访问
-            catbox_url = upload_to_catbox(local_path)
-            if catbox_url:
-                file_url = catbox_url
-                logger.error(f"[PRE-UPLOAD] Catbox success: {filename} -> {catbox_url}")
-            else:
-                file_url = f"{PUBLIC_BASE_URL}/static/uploads/{filename}"
-                logger.error(f"[PRE-UPLOAD] Catbox failed, fallback to local: {file_url}")
-            
+            file.save(os.path.join(UPLOAD_FOLDER, filename))
+            # 统一链接路径
+            file_url = f"{PUBLIC_BASE_URL}/static/uploads/{filename}"
+            logger.error(f"[PRE-UPLOAD] Success: {filename} -> {file_url}")
             return jsonify({"url": file_url})
         return jsonify({"error": "Failed to save file"}), 500
     except Exception as e:
