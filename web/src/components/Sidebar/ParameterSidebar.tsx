@@ -191,18 +191,19 @@ const ParameterSidebar: React.FC = () => {
     (async () => {
       try {
         // 批量上传图片 (包括恢复的 Base64 预热)
+        // 每次都重新上传参考图，避免服务器清理后 URL 失效（404）
         const uploadPromises = refImages.map(async (img) => {
-          if (img.url) return img.url; // Already uploaded
           if (img.file) {
             return await apiService.uploadFile(img.file);
           }
           if (img.preview && img.preview.startsWith('data:image')) {
-            // Rehydrate base64 to File
             const res = await fetch(img.preview);
             const blob = await res.blob();
             const file = new File([blob], `restored_${Date.now()}.png`, { type: blob.type });
             return await apiService.uploadFile(file);
           }
+          // 无源数据时回退到缓存 URL（兜底）
+          if (img.url) return img.url;
           return '';
         });
         
